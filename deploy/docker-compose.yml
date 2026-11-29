@@ -13,6 +13,7 @@ name: edgemind
 # Settings shared by every Python service (one image, different commands).
 x-app: &app
   image: localhost/edgemind-app:latest
+  # the volumes of each service list /etc/localtime too: logs use the laptop's time zone
   build:
     context: ..
     dockerfile: deploy/Dockerfile
@@ -38,6 +39,7 @@ services:
       - "8883:8883"   # MQTT over TLS (devices, client certificates)
       - "9001:9001"   # MQTT over WebSocket + TLS (dashboard)
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - ../config/mosquitto/edge.conf:/mosquitto/config/mosquitto.conf:ro,z
       - ../config/mosquitto/edge.acl:/mosquitto/config/edge.acl:ro,z
       - ../certs/ca.crt:/mosquitto/certs/ca.crt:ro,z
@@ -53,6 +55,7 @@ services:
     command: python -m simulator
     environment: *mqtt-env
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - ../data:/app/data:ro,z   # data/readings.csv, created by `make data`
       - ../certs/ca.crt:/certs/ca.crt:ro,z
       - ../certs/simulator.crt:/certs/client.crt:ro,z
@@ -71,6 +74,7 @@ services:
     ports:
       - "8000:8000"   # HTTPS: REST API and dashboard
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - ../certs/ca.crt:/certs/ca.crt:ro,z
       - ../certs/gateway.crt:/certs/client.crt:ro,z
       - ../certs/gateway.key:/certs/client.key:ro,z
@@ -88,6 +92,7 @@ services:
       MOCK_SPEED: "1.0"
       WORKER_DEVICE: laptop-jetson-like
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - ../certs/ca.crt:/certs/ca.crt:ro,z
       - ../certs/mock-1.crt:/certs/client.crt:ro,z
       - ../certs/mock-1.key:/certs/client.key:ro,z
@@ -101,6 +106,7 @@ services:
       MOCK_SPEED: "1.5"
       WORKER_DEVICE: laptop-pi-like
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - ../certs/ca.crt:/certs/ca.crt:ro,z
       - ../certs/mock-2.crt:/certs/client.crt:ro,z
       - ../certs/mock-2.key:/certs/client.key:ro,z
@@ -114,6 +120,7 @@ services:
       MOCK_SPEED: "2.5"
       WORKER_DEVICE: laptop-pi-like
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - ../certs/ca.crt:/certs/ca.crt:ro,z
       - ../certs/mock-3.crt:/certs/client.crt:ro,z
       - ../certs/mock-3.key:/certs/client.key:ro,z
@@ -126,6 +133,7 @@ services:
       --model /models/qwen2.5-0.5b-instruct-q4_k_m.gguf --host 0.0.0.0 --port 8080
       --parallel 1 --ctx-size 1024 --threads 4 --temp 0
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - ../models:/models:ro,z
     restart: unless-stopped
 
@@ -136,6 +144,7 @@ services:
     depends_on: [broker, llama]
     environment: *mqtt-env
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - ../certs/ca.crt:/certs/ca.crt:ro,z
       - ../certs/llm-1.crt:/certs/client.crt:ro,z
       - ../certs/llm-1.key:/certs/client.key:ro,z
@@ -147,6 +156,7 @@ services:
     # Mosquitto refuses ACL files that others can read: start from a private copy.
     command: sh -c "install -m 600 /mosquitto/config/cloud.acl /tmp/cloud.acl && exec mosquitto -c /mosquitto/config/mosquitto.conf"
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - ../config/mosquitto/cloud.conf:/mosquitto/config/mosquitto.conf:ro,z
       - ../config/mosquitto/cloud.acl:/mosquitto/config/cloud.acl:ro,z
       - ../certs/ca.crt:/mosquitto/certs/ca.crt:ro,z
@@ -163,6 +173,7 @@ services:
       MQTT_HOST: cloud-broker
       CLOUD_DB: /var/lib/edgemind/cloud.db
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - cloud-data:/var/lib/edgemind
       - ../certs/ca.crt:/certs/ca.crt:ro,z
       - ../certs/cloud.crt:/certs/client.crt:ro,z
