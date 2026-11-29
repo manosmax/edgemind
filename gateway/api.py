@@ -4,6 +4,7 @@ POST /ask       synchronous operator question: waits for the answer, or returns
                 HTTP 429 + Retry-After immediately if the high queue is full.
 GET  /status    scheduler snapshot (queues, in-flight, workers)
 GET  /metrics   latency per class (p50 / p95 / max) and rejected counts
+GET  /latest    newest result per task and room (summaries, exports, gap fills)
 GET  /healthz   liveness check (no token needed)
 """
 
@@ -62,5 +63,12 @@ def create_app(scheduler, ask_timeout_s: float = 30.0) -> FastAPI:
             "rejected": snap["rejected"],
             "requeued": snap["requeued"],
         }
+
+    @app.get("/latest")
+    def latest(task: str | None = None):
+        results = list(scheduler.latest.values())
+        if task:
+            results = [r for r in results if r.task.value == task]
+        return [r.model_dump() for r in sorted(results, key=lambda r: -r.finished_at)]
 
     return app

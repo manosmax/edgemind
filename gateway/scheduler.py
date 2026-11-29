@@ -72,6 +72,7 @@ class Scheduler:
         self.log_every_s = log_every_s
         self.workers: dict[str, WorkerStatus] = {}  # last status of every worker seen
         self._waiters: dict[str, concurrent.futures.Future] = {}  # job_id -> REST waiter
+        self.latest: dict[tuple[str, str], Result] = {}  # (task, room) -> last done result
         self._lock = threading.RLock()
         self._stop = threading.Event()
 
@@ -197,6 +198,8 @@ class Scheduler:
                 log.debug(kv("duplicate_result", job=result.job_id, worker=result.worker_id))
                 return
             latency = self.metrics.record(result, time.time())
+            if result.status == ResultStatus.DONE:
+                self.latest[(result.task.value, result.meta.get("room", ""))] = result
             log.info(
                 kv(
                     "result",

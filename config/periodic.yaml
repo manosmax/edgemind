@@ -1,0 +1,8 @@
+# Periodic edge jobs created by the gateway (gateway/periodic.py).
+window_min: 60          # dataset minutes per room window (= 1 real minute at 60x speed-up)
+summary_every_s: 60     # room summary per room (medium)
+gap_fill_every_s: 90    # gap filling for the rooms with most gaps (low)
+gap_fill_max_rooms: 3
+export_every_s: 120     # JSON export per room (low)
+first_run_after_s: 20   # wait for telemetry before the first run
+processes: null         # preprocessing process pool size (null = number of CPU cores)

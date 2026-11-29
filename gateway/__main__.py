@@ -2,6 +2,9 @@
 
 import argparse
 import logging
+import multiprocessing
+import os
+from concurrent.futures import ProcessPoolExecutor
 
 import uvicorn
 
@@ -11,6 +14,7 @@ from common.logging_setup import setup_logging
 from common.mqtt import MqttNode
 from gateway.admission import AdmissionController
 from gateway.api import create_app
+from gateway.periodic import PeriodicJobs
 from gateway.scheduler import Scheduler
 
 log = logging.getLogger("gateway")
@@ -20,6 +24,7 @@ def main() -> None:
     setup_logging()
     p = argparse.ArgumentParser(description="EdgeMind edge gateway")
     p.add_argument("--admission", default="config/admission.yaml")
+    p.add_argument("--periodic", default="config/periodic.yaml")
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8000)
     args = p.parse_args()
@@ -36,10 +41,27 @@ def main() -> None:
     scheduler.start()
     node.start()
 
+    # Process pool for preprocessing (one task per room). "forkserver" starts the
+    # worker processes from a clean helper process instead of forking this
+    # multi-threaded one, which is safer.
+    periodic_cfg = load_yaml(args.periodic)
+    processes = int(
+        os.environ.get("PREPROCESS_PROCESSES") or periodic_cfg.get("processes") or os.cpu_count()
+    )
+    pool = ProcessPoolExecutor(
+        max_workers=processes,
+        mp_context=multiprocessing.get_context("forkserver"),
+        initializer=setup_logging,
+    )
+    periodic = PeriodicJobs(scheduler, pool, periodic_cfg, processes)
+    periodic.start()
+
     app = create_app(scheduler, ask_timeout_s=float(rest.get("ask_timeout_s", 30)))
     # log_config=None keeps our log format instead of uvicorn's.
     uvicorn.run(app, host=args.host, port=args.port, log_config=None)
+    periodic.stop()
     scheduler.stop()
+    pool.shutdown(cancel_futures=True)
     node.stop()
 
 
