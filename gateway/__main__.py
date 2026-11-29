@@ -14,6 +14,7 @@ from common.logging_setup import setup_logging
 from common.mqtt import MqttNode
 from gateway.admission import AdmissionController
 from gateway.api import create_app
+from gateway.cloud_jobs import CloudReports
 from gateway.periodic import PeriodicJobs
 from gateway.scheduler import Scheduler
 
@@ -39,6 +40,13 @@ def main() -> None:
         max_queued_questions=rest.get("max_queued_questions"),
     )
     scheduler.start()
+    cloud_cfg = cfg.get("cloud", {})
+    reports = CloudReports(
+        node,
+        max_pending=int(cloud_cfg.get("max_pending_reports", 2)),
+        timeout_s=float(cloud_cfg.get("report_timeout_s", 600)),
+    )
+    reports.start()
     node.start()
 
     # Process pool for preprocessing (one task per room). "forkserver" starts the
@@ -53,12 +61,12 @@ def main() -> None:
         mp_context=multiprocessing.get_context("forkserver"),
         initializer=setup_logging,
     )
-    periodic = PeriodicJobs(scheduler, pool, periodic_cfg, processes)
+    periodic = PeriodicJobs(scheduler, pool, periodic_cfg, processes, reports)
     periodic.start()
 
     # Where the browser finds the broker's WebSocket listener (default: same host, port 9001).
     dashboard = {"mqtt_url": os.environ.get("DASHBOARD_MQTT_URL")}
-    app = create_app(scheduler, float(rest.get("ask_timeout_s", 30)), dashboard)
+    app = create_app(scheduler, float(rest.get("ask_timeout_s", 30)), dashboard, reports)
     # log_config=None keeps our log format instead of uvicorn's.
     uvicorn.run(app, host=args.host, port=args.port, log_config=None)
     periodic.stop()

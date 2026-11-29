@@ -1,4 +1,5 @@
-"""Periodic edge jobs: room summaries (medium), gap filling and JSON export (low).
+"""Periodic jobs: room summaries (medium), gap filling and JSON export (low),
+and the daily building report (cloud).
 
 Every `summary_every_s` the gateway takes the last `window_min` minutes (dataset
 time) of every room from its telemetry store, preprocesses all rooms in
@@ -24,8 +25,10 @@ log = logging.getLogger("periodic")
 
 
 class PeriodicJobs:
-    def __init__(self, scheduler, pool: Executor, cfg: dict, pool_size: int):
+    def __init__(self, scheduler, pool: Executor, cfg: dict, pool_size: int, reports=None):
         self.scheduler = scheduler
+        self.reports = reports  # gateway.cloud_jobs.CloudReports (None = no cloud tier)
+        self._last_day: str | None = None
         self.pool = pool
         self.pool_size = pool_size
         self.window_min = float(cfg.get("window_min", 60))
@@ -60,6 +63,18 @@ class PeriodicJobs:
                     getattr(self, f"run_{name}")()
                 except Exception:
                     log.exception(kv("periodic_failed", task=name))
+            self.check_new_day()
+
+    def check_new_day(self) -> None:
+        """'Daily' report in dataset time: when the replay enters a new day,
+        ask the cloud for the report of the day that just ended."""
+        ts = self.scheduler.telemetry.latest_ts
+        if not ts or self.reports is None:
+            return
+        day = datetime.fromtimestamp(ts, UTC).strftime("%Y-%m-%d")
+        if self._last_day is not None and day > self._last_day:
+            self.reports.request(self._last_day)
+        self._last_day = day
 
     # ----- the three periodic tasks -----
 

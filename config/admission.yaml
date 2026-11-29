@@ -21,3 +21,7 @@ rest:
   ask_timeout_s: 30         # POST /ask waits at most this long for the answer
   max_queued_questions: 10  # questions may fill only half of the high queue, so a
                             # burst of questions never pushes out alarms
+
+cloud:
+  max_pending_reports: 2    # building reports outstanding in the cloud at once
+  report_timeout_s: 300     # forget a report job after this long without an answer
