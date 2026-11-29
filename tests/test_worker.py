@@ -3,33 +3,11 @@ import json
 from common import topics
 from common.schemas import Job, Priority, Result, ResultStatus, Task, WorkerStatus
 from preprocess.fill import linear_fill
+from tests.fakes import FakeNode
 from worker.mock_llm import MockLLM
 from worker.postprocess import postprocess
 from worker.prompting import build_prompt
 from worker.worker import Worker
-
-
-class FakeNode:
-    """Records what the worker does on MQTT, in order."""
-
-    def __init__(self):
-        self.calls = []
-        self.handlers = {}
-
-    def add_handler(self, topic_filter, handler):
-        self.handlers[topic_filter] = handler
-
-    def subscribe(self, topic_filter, qos=1):
-        self.calls.append(("sub", topic_filter))
-
-    def unsubscribe(self, topic_filter):
-        self.calls.append(("unsub", topic_filter))
-
-    def publish(self, topic, msg, qos=0, retain=False):
-        self.calls.append(("pub", topic, msg))
-
-    def published(self, cls):
-        return [c[2] for c in self.calls if c[0] == "pub" and isinstance(c[2], cls)]
 
 
 class BrokenLLM:
