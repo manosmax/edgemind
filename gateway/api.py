@@ -5,21 +5,31 @@ POST /ask       synchronous operator question: waits for the answer, or returns
 GET  /status    scheduler snapshot (queues, in-flight, workers)
 GET  /metrics   latency per class (p50 / p95 / max) and rejected counts
 GET  /latest    newest result per task and room (summaries, exports, gap fills)
+GET  /building  rooms and floors (for the dashboard)
+GET  /config    how the dashboard reaches the broker over WebSocket
 GET  /healthz   liveness check (no token needed)
+GET  /          the dashboard (static files in gateway/static/)
 """
 
 from __future__ import annotations
 
 import asyncio
 import time
+from dataclasses import asdict
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from common.schemas import AskRequest, AskResponse, ResultStatus
 
+STATIC_DIR = Path(__file__).parent / "static"
 
-def create_app(scheduler, ask_timeout_s: float = 30.0) -> FastAPI:
+
+def create_app(scheduler, ask_timeout_s: float = 30.0, dashboard: dict | None = None) -> FastAPI:
+    """`dashboard` = {mqtt_url, mqtt_username, mqtt_password} handed to the browser."""
+    dashboard = dashboard or {}
     app = FastAPI(title="EdgeMind gateway", version="0.1.0")
 
     @app.get("/healthz")
@@ -71,4 +81,15 @@ def create_app(scheduler, ask_timeout_s: float = 30.0) -> FastAPI:
             results = [r for r in results if r.task.value == task]
         return [r.model_dump() for r in sorted(results, key=lambda r: -r.finished_at)]
 
+    @app.get("/building")
+    def building():
+        b = scheduler.building
+        return {"name": b.name, "floors": b.floors, "rooms": [asdict(r) for r in b.rooms.values()]}
+
+    @app.get("/config")
+    def config():
+        return {k: dashboard.get(k) for k in ("mqtt_url", "mqtt_username", "mqtt_password")}
+
+    # Mounted last so the API routes above take precedence.
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="dashboard")
     return app

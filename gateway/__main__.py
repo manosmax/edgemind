@@ -56,7 +56,9 @@ def main() -> None:
     periodic = PeriodicJobs(scheduler, pool, periodic_cfg, processes)
     periodic.start()
 
-    app = create_app(scheduler, ask_timeout_s=float(rest.get("ask_timeout_s", 30)))
+    # Where the browser finds the broker's WebSocket listener (default: same host, port 9001).
+    dashboard = {"mqtt_url": os.environ.get("DASHBOARD_MQTT_URL")}
+    app = create_app(scheduler, float(rest.get("ask_timeout_s", 30)), dashboard)
     # log_config=None keeps our log format instead of uvicorn's.
     uvicorn.run(app, host=args.host, port=args.port, log_config=None)
     periodic.stop()

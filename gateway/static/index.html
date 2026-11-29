@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EdgeMind dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>EdgeMind</h1>
+    <span id="conn" class="pill off">MQTT: connecting</span>
+    <span id="dataset-time" class="muted"></span>
+    <label class="token">API token <input id="token" type="password" size="16" autocomplete="off"></label>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Scheduler <span id="capacity" class="muted"></span></h2>
+      <table id="sched">
+        <thead><tr><th>class</th><th>queued</th><th>in-flight</th><th>done</th><th>rejected</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Workers</h2>
+      <table id="workers">
+        <thead><tr><th>worker</th><th>state</th><th>busy</th><th>done</th><th>model</th><th>device</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Ask the building</h2>
+      <form id="ask-form">
+        <input id="question" placeholder="e.g. How warm is room 2-B?" maxlength="500" required>
+        <button type="submit">Ask</button>
+      </form>
+      <div id="answer" class="answer muted">Answers come from an edge worker (high priority, REST).</div>
+    </section>
+
+    <section class="card wide">
+      <h2>Rooms</h2>
+      <div id="rooms" class="rooms"></div>
+    </section>
+
+    <section class="card">
+      <h2>Alarms</h2>
+      <ol id="alarms" class="list"></ol>
+    </section>
+
+    <section class="card">
+      <h2>Recent jobs</h2>
+      <div class="scroll">
+        <table id="jobs">
+          <thead><tr><th>time</th><th>task</th><th>class</th><th>status</th><th>worker</th><th>latency</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2>Building report (cloud)</h2>
+      <div id="report" class="muted">No report yet.</div>
+    </section>
+  </main>
+
+  <script src="vendor/mqtt.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

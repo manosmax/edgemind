@@ -121,3 +121,12 @@ def test_rest_rejects_empty_question():
     sched, _ = make()
     client = TestClient(create_app(sched))
     assert client.post("/ask", json={"question": ""}).status_code == 422
+
+
+def test_dashboard_and_building_are_served():
+    sched, _ = make()
+    client = TestClient(create_app(sched))
+    assert "EdgeMind dashboard" in client.get("/").text
+    rooms = client.get("/building").json()["rooms"]
+    assert len(rooms) == 9 and rooms[0]["name"]
+    assert client.get("/vendor/mqtt.min.js").status_code == 200
