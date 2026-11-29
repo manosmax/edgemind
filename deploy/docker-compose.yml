@@ -1,0 +1,14 @@
+# Laptop setup: the whole system on one machine (works with docker compose and podman compose).
+# Run from the repository root with `make up` / `make down`.
+# Bind mounts use ":z" so they work on SELinux systems such as Fedora.
+name: edgemind
+
+services:
+  broker:
+    image: docker.io/library/eclipse-mosquitto:2
+    ports:
+      - "1883:1883"   # MQTT
+      - "9001:9001"   # MQTT over WebSocket (dashboard)
+    volumes:
+      - ../config/mosquitto/edge.conf:/mosquitto/config/mosquitto.conf:ro,z
+    restart: unless-stopped
