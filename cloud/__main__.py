@@ -41,6 +41,8 @@ def main() -> None:
     storage = Storage(db_path)
     db_lock = threading.Lock()  # archiver and reporter share one SQLite connection
     llm = make_llm(cfg.get("llm", {"backend": "mock"}))
+    if hasattr(llm, "wait_ready"):
+        llm.wait_ready()
     pool = ProcessPoolExecutor(
         max_workers=int(cfg.get("processes", 3)),  # one per floor
         mp_context=multiprocessing.get_context("forkserver"),

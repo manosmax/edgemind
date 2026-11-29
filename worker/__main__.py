@@ -44,6 +44,9 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
 
+    llm = worker.llm
+    if hasattr(llm, "wait_ready"):  # llama-server: do not take jobs before the model is loaded
+        llm.wait_ready()
     node.start()
     node.wait_connected()
     worker.start()

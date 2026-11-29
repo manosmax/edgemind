@@ -20,4 +20,8 @@ def make_llm(cfg: dict) -> LLM:
         from worker.mock_llm import MockLLM
 
         return MockLLM.from_config(cfg.get("mock", {}))
+    if backend == "llama_server":
+        from worker.llama_client import LlamaServerLLM
+
+        return LlamaServerLLM.from_config(cfg.get("llama_server", {}))
     raise ValueError(f"unknown LLM backend: {backend!r}")
