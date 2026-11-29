@@ -1,11 +1,15 @@
 # Common commands. Use `make COMPOSE="podman compose" up` for Podman.
 COMPOSE ?= docker compose
 DC := $(COMPOSE) -f deploy/docker-compose.yml
+# The brokers run as this user so they can read the keys in certs/ (see compose file).
+export HOST_UID ?= $(shell id -u)
+export HOST_GID ?= $(shell id -g)
 
-.PHONY: help data up down clean logs ps test lint format
+.PHONY: help data certs up down clean logs ps test lint format
 
 help:
 	@echo "make data    download and prepare the dataset (once)"
+	@echo "make certs   create the CA, certificates and secrets (once)"
 	@echo "make up      start the laptop setup (Docker Compose)"
 	@echo "make down    stop it (make clean: also delete the cloud archive volume)"
 	@echo "make logs    follow the logs of all services"
@@ -17,6 +21,9 @@ data:
 	uv run python -m simulator.dataset
 
 # --force-recreate: containers always pick up edited config files (bind mounts).
+certs:
+	./scripts/make_certs.sh
+
 up:
 	$(DC) up -d --build --force-recreate
 

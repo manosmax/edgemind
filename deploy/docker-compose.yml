@@ -1,6 +1,13 @@
 # Laptop setup: the whole system on one machine (works with docker compose and podman compose).
-# Run from the repository root with `make up` / `make down`.
+# Run from the repository root:  make data && make certs && make up   (stop: make down)
+#
+# Everything talks TLS. Each container gets the CA certificate plus ONLY its own
+# key and certificate (mounted read-only from certs/, created by scripts/make_certs.sh).
+# Secrets (API token, dashboard MQTT password) come from deploy/.env, also generated.
 # Bind mounts use ":z" so they work on SELinux systems such as Fedora.
+# The brokers run as your user (HOST_UID/HOST_GID, set by the Makefile) so they can
+# read the private keys, which only their owner may read. Rootless Podman:
+#   make up COMPOSE="podman compose" HOST_UID=0 HOST_GID=0
 name: edgemind
 
 # Settings shared by every Python service (one image, different commands).
@@ -12,57 +19,117 @@ x-app: &app
   restart: unless-stopped
   depends_on: [broker]
 
+# MQTT client settings: TLS to the edge broker with the service's own certificate.
+x-mqtt-env: &mqtt-env
+  MQTT_HOST: broker
+  MQTT_PORT: "8883"
+  MQTT_CA: /certs/ca.crt
+  MQTT_CERT: /certs/client.crt
+  MQTT_KEY: /certs/client.key
+
 services:
   broker:
     image: docker.io/library/eclipse-mosquitto:2
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"   # can read the 0600 keys in certs/
+    # Mosquitto refuses ACL files that others can read: start from a private copy.
+    command: sh -c "install -m 600 /mosquitto/config/edge.acl /tmp/edge.acl && exec mosquitto -c /mosquitto/config/mosquitto.conf"
     depends_on: [cloud-broker]   # the bridge connects out to the cloud broker
     ports:
-      - "1883:1883"   # MQTT
-      - "9001:9001"   # MQTT over WebSocket (dashboard)
+      - "8883:8883"   # MQTT over TLS (devices, client certificates)
+      - "9001:9001"   # MQTT over WebSocket + TLS (dashboard)
     volumes:
       - ../config/mosquitto/edge.conf:/mosquitto/config/mosquitto.conf:ro,z
+      - ../config/mosquitto/edge.acl:/mosquitto/config/edge.acl:ro,z
+      - ../certs/ca.crt:/mosquitto/certs/ca.crt:ro,z
+      - ../certs/edge-broker.crt:/mosquitto/certs/edge-broker.crt:ro,z
+      - ../certs/edge-broker.key:/mosquitto/certs/edge-broker.key:ro,z
+      - ../certs/edge-bridge.crt:/mosquitto/certs/edge-bridge.crt:ro,z
+      - ../certs/edge-bridge.key:/mosquitto/certs/edge-bridge.key:ro,z
+      - ../certs/passwd:/mosquitto/certs/passwd:ro,z
     restart: unless-stopped
 
   simulator:
     <<: *app
     command: python -m simulator
-    environment:
-      MQTT_HOST: broker
+    environment: *mqtt-env
     volumes:
       - ../data:/app/data:ro,z   # data/readings.csv, created by `make data`
+      - ../certs/ca.crt:/certs/ca.crt:ro,z
+      - ../certs/simulator.crt:/certs/client.crt:ro,z
+      - ../certs/simulator.key:/certs/client.key:ro,z
 
   gateway:
     <<: *app
     command: python -m gateway
     environment:
-      MQTT_HOST: broker
+      <<: *mqtt-env
       PREPROCESS_PROCESSES: "4"   # like the 4 cores of a Raspberry Pi 4
+      EDGEMIND_API_TOKEN: ${EDGEMIND_API_TOKEN:?run scripts/make_certs.sh first}
+      DASHBOARD_MQTT_PASSWORD: ${DASHBOARD_MQTT_PASSWORD:?run scripts/make_certs.sh first}
+      GATEWAY_TLS_CERT: /certs/https.crt
+      GATEWAY_TLS_KEY: /certs/https.key
     ports:
-      - "8000:8000"   # REST API (and dashboard from M6)
+      - "8000:8000"   # HTTPS: REST API and dashboard
+    volumes:
+      - ../certs/ca.crt:/certs/ca.crt:ro,z
+      - ../certs/gateway.crt:/certs/client.crt:ro,z
+      - ../certs/gateway.key:/certs/client.key:ro,z
+      - ../certs/gateway-https.crt:/certs/https.crt:ro,z
+      - ../certs/gateway-https.key:/certs/https.key:ro,z
 
   # Three mock LLM workers with different speeds (1.0 = fastest), like a Jetson
   # and two Raspberry Pis. They pull jobs from the shared subscription.
   worker-1:
     <<: *app
     command: python -m worker --config config/workers/mock.yaml
-    environment: {MQTT_HOST: broker, WORKER_ID: mock-1, MOCK_SPEED: "1.0", WORKER_DEVICE: laptop-jetson-like}
+    environment:
+      <<: *mqtt-env
+      WORKER_ID: mock-1
+      MOCK_SPEED: "1.0"
+      WORKER_DEVICE: laptop-jetson-like
+    volumes:
+      - ../certs/ca.crt:/certs/ca.crt:ro,z
+      - ../certs/mock-1.crt:/certs/client.crt:ro,z
+      - ../certs/mock-1.key:/certs/client.key:ro,z
 
   worker-2:
     <<: *app
     command: python -m worker --config config/workers/mock.yaml
-    environment: {MQTT_HOST: broker, WORKER_ID: mock-2, MOCK_SPEED: "1.5", WORKER_DEVICE: laptop-pi-like}
+    environment:
+      <<: *mqtt-env
+      WORKER_ID: mock-2
+      MOCK_SPEED: "1.5"
+      WORKER_DEVICE: laptop-pi-like
+    volumes:
+      - ../certs/ca.crt:/certs/ca.crt:ro,z
+      - ../certs/mock-2.crt:/certs/client.crt:ro,z
+      - ../certs/mock-2.key:/certs/client.key:ro,z
 
   worker-3:
     <<: *app
     command: python -m worker --config config/workers/mock.yaml
-    environment: {MQTT_HOST: broker, WORKER_ID: mock-3, MOCK_SPEED: "2.5", WORKER_DEVICE: laptop-pi-like}
+    environment:
+      <<: *mqtt-env
+      WORKER_ID: mock-3
+      MOCK_SPEED: "2.5"
+      WORKER_DEVICE: laptop-pi-like
+    volumes:
+      - ../certs/ca.crt:/certs/ca.crt:ro,z
+      - ../certs/mock-3.crt:/certs/client.crt:ro,z
+      - ../certs/mock-3.key:/certs/client.key:ro,z
 
   # ---- Cloud tier (on the laptop: a second broker + the cloud service) ----
   cloud-broker:
     image: docker.io/library/eclipse-mosquitto:2
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"   # can read the 0600 keys in certs/
+    # Mosquitto refuses ACL files that others can read: start from a private copy.
+    command: sh -c "install -m 600 /mosquitto/config/cloud.acl /tmp/cloud.acl && exec mosquitto -c /mosquitto/config/mosquitto.conf"
     volumes:
       - ../config/mosquitto/cloud.conf:/mosquitto/config/mosquitto.conf:ro,z
-      - cloud-broker-data:/mosquitto/data
+      - ../config/mosquitto/cloud.acl:/mosquitto/config/cloud.acl:ro,z
+      - ../certs/ca.crt:/mosquitto/certs/ca.crt:ro,z
+      - ../certs/cloud-broker.crt:/mosquitto/certs/cloud-broker.crt:ro,z
+      - ../certs/cloud-broker.key:/mosquitto/certs/cloud-broker.key:ro,z
     restart: unless-stopped
 
   cloud:
@@ -70,11 +137,14 @@ services:
     command: python -m cloud --config config/workers/cloud.yaml
     depends_on: [cloud-broker]
     environment:
+      <<: *mqtt-env
       MQTT_HOST: cloud-broker
       CLOUD_DB: /var/lib/edgemind/cloud.db
     volumes:
       - cloud-data:/var/lib/edgemind
+      - ../certs/ca.crt:/certs/ca.crt:ro,z
+      - ../certs/cloud.crt:/certs/client.crt:ro,z
+      - ../certs/cloud.key:/certs/client.key:ro,z
 
 volumes:
-  cloud-broker-data:
   cloud-data:
