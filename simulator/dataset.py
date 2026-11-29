@@ -21,7 +21,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from common.config import REPO_ROOT, load_yaml
+from common.building import Place, load_building
+from common.config import REPO_ROOT
 from common.logging_setup import kv, setup_logging
 from common.schemas import Sensor
 
@@ -39,12 +40,6 @@ class Row:
     ts: float  # unix seconds (dataset time, treated as UTC)
     mote: int
     values: dict[Sensor, float | None]
-
-
-@dataclass
-class Place:
-    floor: str
-    room: str
 
 
 def parse_raw_line(line: str) -> Row | None:
@@ -104,14 +99,9 @@ def iter_rows(csv_path: Path) -> Iterator[Row]:
             yield Row(ts=float(rec["ts"]), mote=int(rec["mote"]), values=values)
 
 
-def load_layout(path: str | Path = "config/rooms.yaml") -> dict[int, Place]:
+def load_layout(path: str = "config/rooms.yaml") -> dict[int, Place]:
     """Map mote id -> (floor, room) from config/rooms.yaml."""
-    layout: dict[int, Place] = {}
-    for floor in load_yaml(path)["floors"]:
-        for room in floor["rooms"]:
-            for mote in room["motes"]:
-                layout[int(mote)] = Place(floor=str(floor["id"]), room=room["id"])
-    return layout
+    return load_building(path).mote_places()
 
 
 def main() -> None:

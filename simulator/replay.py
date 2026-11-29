@@ -14,10 +14,11 @@ from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 
 from common import topics
+from common.building import Place
 from common.logging_setup import kv
 from common.schemas import Message, Reading
 from simulator.alarms import AlarmDetector
-from simulator.dataset import Place, Row
+from simulator.dataset import Row
 
 log = logging.getLogger("simulator")
 

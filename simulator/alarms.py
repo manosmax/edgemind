@@ -12,8 +12,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from common.building import Place
 from common.schemas import Alarm, Sensor
-from simulator.dataset import Place, Row
+from simulator.dataset import Row
 
 
 @dataclass(frozen=True)

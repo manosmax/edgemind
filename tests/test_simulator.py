@@ -1,9 +1,10 @@
 from pathlib import Path
 
+from common.building import Place
 from common.config import load_yaml
 from common.schemas import Alarm, Reading, Sensor
 from simulator.alarms import AlarmDetector, AlarmRule
-from simulator.dataset import Place, Row, iter_rows, load_layout, parse_raw_line, prepare
+from simulator.dataset import Row, iter_rows, load_layout, parse_raw_line, prepare
 from simulator.replay import Replayer
 
 DATA = Path(__file__).parent / "data"
