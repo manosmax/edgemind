@@ -1,0 +1,6 @@
+ALARM in room {room} ({room_name}, floor {floor}), mote {mote}.
+{sensor} = {value} {unit}, which is {direction} the threshold of {threshold} {unit}.
+Recent readings of this mote: {recent}
+Battery voltage of this mote: {voltage}
+
+In at most 2 sentences: say what most likely caused this (a real change in the room, or a faulty sensor/low battery), and what the operator should check first.

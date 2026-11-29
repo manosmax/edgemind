@@ -1,0 +1,6 @@
+Current state of the building (latest averages per room):
+{state}
+
+Operator question: {question}
+
+Answer in at most 3 sentences, using only the data above.

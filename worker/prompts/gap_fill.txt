@@ -1,0 +1,4 @@
+The {sensor} series of mote {mote} in room {room} has missing values (null). One value every ~31 seconds:
+{series}
+
+Return ONLY a JSON list with exactly {length} numbers: the same series with every null replaced by a plausible estimate. No text before or after the list.

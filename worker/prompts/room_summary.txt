@@ -1,0 +1,6 @@
+Room {room} ({room_name}, floor {floor}), last {window_min} minutes of data.
+Statistics per sensor (mean / min / max): {stats}
+Missing readings: {missing}
+Anomalies found by preprocessing: {anomalies}
+
+Write a 2-sentence status summary of this room for the operator.
