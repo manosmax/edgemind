@@ -39,6 +39,7 @@ from common.schemas import (
     WorkerStatus,
 )
 from gateway.admission import AdmissionController, Decision
+from gateway.facts import alarm_facts
 from gateway.metrics import Metrics
 from gateway.telemetry import TelemetryStore
 
@@ -166,6 +167,9 @@ class Scheduler:
         room = self.building.rooms.get(alarm.room)
         log.info(kv("alarm_in", id=alarm.alarm_id, room=alarm.room, sensor=alarm.sensor.value,
                     value=round(alarm.value, 2)))  # fmt: skip
+        recent = [round(v, 2) if v is not None else None
+                  for v in self.telemetry.recent(alarm.mote, alarm.sensor, 6)]  # fmt: skip
+        voltage = self.telemetry.latest(alarm.mote, Sensor.VOLTAGE)
         context = {
             "room": alarm.room,
             "room_name": room.name if room else alarm.room,
@@ -176,10 +180,10 @@ class Scheduler:
             "unit": SENSOR_UNITS[alarm.sensor],
             "direction": alarm.direction,
             "threshold": alarm.threshold,
-            "recent": [round(v, 2) if v is not None else None
-                       for v in self.telemetry.recent(alarm.mote, alarm.sensor, 6)],
-            "voltage": self.telemetry.latest(alarm.mote, Sensor.VOLTAGE),
-        }  # fmt: skip
+            "recent": recent,
+            "voltage": voltage,
+            "facts": alarm_facts(alarm, recent, voltage),
+        }
         meta = {"alarm_id": alarm.alarm_id, "room": alarm.room, "sensor": alarm.sensor.value,
                 "value": round(alarm.value, 2)}  # fmt: skip
         self.submit(Job(task=Task.ALARM_EXPLANATION, priority=Priority.HIGH,

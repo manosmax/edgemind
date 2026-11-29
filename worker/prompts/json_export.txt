@@ -1,5 +1,5 @@
-Room statistics for room {room} ({room_name}), period {period}:
-{stats}
-Anomalies: {anomalies}
+Room {room} ({room_name}), period {period}.
+Values: temperature_avg = {temperature_mean}, humidity_avg = {humidity_mean}, light_avg = {light_mean}, anomalies = {anomaly_count}
+Anomaly details: {anomalies}
 
-Return ONLY a JSON object with these keys: "room" (string), "period" (string), "temperature_avg" (number), "humidity_avg" (number), "light_avg" (number), "status" ("ok" or "check"), "note" (one short sentence). No text before or after the JSON.
+Return ONLY a JSON object with exactly these keys: "room" (the string "{room}"), "period" (the string above), "temperature_avg", "humidity_avg", "light_avg" (the numbers above, unchanged), "status" ("ok" if anomalies = 0, otherwise "check"), "note" (one short sentence). No text before or after the JSON.

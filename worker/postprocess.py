@@ -51,7 +51,7 @@ def _export(job: Job, raw: str) -> tuple[str, str]:
     match = re.search(r"\{.*\}", raw, re.DOTALL)
     try:
         obj = json.loads(match.group(0)) if match else None
-        ok = isinstance(obj, dict) and EXPORT_KEYS <= obj.keys()
+        ok = isinstance(obj, dict) and EXPORT_KEYS <= obj.keys() and _values_match(job, obj)
     except json.JSONDecodeError:
         ok = False
     if ok:
@@ -64,6 +64,23 @@ def _export(job: Job, raw: str) -> tuple[str, str]:
         "humidity_avg": c.get("humidity_mean"),
         "light_avg": c.get("light_mean"),
         "status": "check" if c.get("anomaly_count") else "ok",
-        "note": "generated from statistics (model output was not valid JSON)",
+        "note": "generated from statistics (model output was invalid)",
     }
     return json.dumps(fallback), "fallback"
+
+
+def _values_match(job: Job, obj: dict) -> bool:
+    """The model must copy the room and the averages, not invent them."""
+    c = job.context
+    if "room" in c and obj.get("room") != c["room"]:
+        return False
+    pairs = [("temperature_avg", "temperature_mean"), ("humidity_avg", "humidity_mean"),
+             ("light_avg", "light_mean")]  # fmt: skip
+    for key, ctx_key in pairs:
+        if ctx_key in c:
+            try:
+                if abs(float(obj[key]) - float(c[ctx_key])) > 0.051:
+                    return False
+            except (TypeError, ValueError):
+                return False
+    return True

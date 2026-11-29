@@ -1,5 +1,5 @@
 Room {room} ({room_name}, floor {floor}), last {window_min} minutes of data.
-Statistics per sensor (mean / min / max): {stats}
+Statistics per sensor: {stats}
 Missing readings: {missing}
 Anomalies found by preprocessing: {anomalies}
 

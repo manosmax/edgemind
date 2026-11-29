@@ -137,11 +137,13 @@ def process_rooms(
 
 
 def stats_text(stats: dict) -> str:
-    """'temperature 21.3 / 20.1 / 22.8 C, humidity ...' (mean / min / max)."""
+    """'temperature mean 21.3 C (min 20.1, max 22.8), humidity mean ...'."""
     parts = []
     for sensor in SUMMARY_SENSORS:
         if sensor in stats:
             s = stats[sensor]
             unit = SENSOR_UNITS[Sensor(sensor)]
-            parts.append(f"{sensor} {s['mean']:.1f} / {s['min']:.1f} / {s['max']:.1f} {unit}")
+            parts.append(
+                f"{sensor} mean {s['mean']:.1f} {unit} (min {s['min']:.1f}, max {s['max']:.1f})"
+            )
     return ", ".join(parts) or "no data"

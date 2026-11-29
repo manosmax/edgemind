@@ -1,4 +1,4 @@
-Floor {floor} ({floor_name}) on {date}. Statistics per room (mean / min / max):
+Floor {floor} ({floor_name}) on {date}. Statistics per room:
 {rooms}
 Anomalies found by preprocessing: {anomalies}
 
