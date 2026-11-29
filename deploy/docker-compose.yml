@@ -30,6 +30,14 @@ services:
     volumes:
       - ../data:/app/data:ro,z   # data/readings.csv, created by `make data`
 
+  gateway:
+    <<: *app
+    command: python -m gateway
+    environment:
+      MQTT_HOST: broker
+    ports:
+      - "8000:8000"   # REST API (and dashboard from M6)
+
   # Three mock LLM workers with different speeds (1.0 = fastest), like a Jetson
   # and two Raspberry Pis. They pull jobs from the shared subscription.
   worker-1:
