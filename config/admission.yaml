@@ -1,0 +1,21 @@
+# Admission control and scheduling (gateway/admission.py).
+#
+# Per class:
+#   max_queued    new jobs are rejected while the class queue holds this many
+#   max_inflight  at most this many jobs of the class run at once (null = no limit)
+#   keep_free     release only while MORE than this many worker slots are free;
+#                 the kept slots are reserved for the classes above
+#   max_wait_s    a queued job that waited longer is rejected (null = no limit)
+#
+# Example with capacity 3 (three workers x 1 slot): high may use all 3 slots,
+# medium at most 2 (one slot is always left for high), low at most 1.
+start_timeout_s: 5     # a released job must be accepted by a worker within this time
+worker_timeout_s: 15   # a worker without heartbeat for this long counts as offline
+
+classes:
+  high:   {max_queued: 20, max_inflight: null, keep_free: 0, max_wait_s: null}
+  medium: {max_queued: 30, max_inflight: null, keep_free: 1, max_wait_s: 120}
+  low:    {max_queued: 40, max_inflight: 1,    keep_free: 1, max_wait_s: 60}
+
+rest:
+  ask_timeout_s: 30    # POST /ask waits at most this long for the answer
