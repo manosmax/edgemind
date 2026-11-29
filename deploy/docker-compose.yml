@@ -29,3 +29,20 @@ services:
       MQTT_HOST: broker
     volumes:
       - ../data:/app/data:ro,z   # data/readings.csv, created by `make data`
+
+  # Three mock LLM workers with different speeds (1.0 = fastest), like a Jetson
+  # and two Raspberry Pis. They pull jobs from the shared subscription.
+  worker-1:
+    <<: *app
+    command: python -m worker --config config/workers/mock.yaml
+    environment: {MQTT_HOST: broker, WORKER_ID: mock-1, MOCK_SPEED: "1.0", WORKER_DEVICE: laptop-jetson-like}
+
+  worker-2:
+    <<: *app
+    command: python -m worker --config config/workers/mock.yaml
+    environment: {MQTT_HOST: broker, WORKER_ID: mock-2, MOCK_SPEED: "1.5", WORKER_DEVICE: laptop-pi-like}
+
+  worker-3:
+    <<: *app
+    command: python -m worker --config config/workers/mock.yaml
+    environment: {MQTT_HOST: broker, WORKER_ID: mock-3, MOCK_SPEED: "2.5", WORKER_DEVICE: laptop-pi-like}
