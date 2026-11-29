@@ -35,6 +35,7 @@ services:
     command: python -m gateway
     environment:
       MQTT_HOST: broker
+      PREPROCESS_PROCESSES: "4"   # like the 4 cores of a Raspberry Pi 4
     ports:
       - "8000:8000"   # REST API (and dashboard from M6)
 
