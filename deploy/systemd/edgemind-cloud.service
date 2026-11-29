@@ -1,0 +1,18 @@
+# EdgeMind cloud service: readings archive + building reports (cloud VM).
+# Settings in /etc/edgemind/cloud.env.
+[Unit]
+Description=EdgeMind cloud service
+After=network-online.target mosquitto.service edgemind-llama.service
+Wants=network-online.target mosquitto.service edgemind-llama.service
+
+[Service]
+User=edgemind
+WorkingDirectory=/opt/edgemind
+EnvironmentFile=/etc/edgemind/cloud.env
+StateDirectory=edgemind
+ExecStart=/opt/edgemind/.venv/bin/python -m cloud --config config/workers/cloud.yaml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

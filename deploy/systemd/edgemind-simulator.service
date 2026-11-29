@@ -1,0 +1,16 @@
+# EdgeMind sensor simulator (Pi 1). Settings in /etc/edgemind/simulator.env.
+[Unit]
+Description=EdgeMind sensor simulator
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=edgemind
+WorkingDirectory=/opt/edgemind
+EnvironmentFile=/etc/edgemind/simulator.env
+ExecStart=/opt/edgemind/.venv/bin/python -m simulator
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

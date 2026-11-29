@@ -1,0 +1,17 @@
+# EdgeMind edge gateway: scheduler, REST API (HTTPS) and dashboard (Pi 2).
+# Settings in /etc/edgemind/gateway.env.
+[Unit]
+Description=EdgeMind gateway
+After=network-online.target mosquitto.service
+Wants=network-online.target mosquitto.service
+
+[Service]
+User=edgemind
+WorkingDirectory=/opt/edgemind
+EnvironmentFile=/etc/edgemind/gateway.env
+ExecStart=/opt/edgemind/.venv/bin/python -m gateway
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

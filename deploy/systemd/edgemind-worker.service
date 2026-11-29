@@ -1,0 +1,16 @@
+# EdgeMind LLM worker (Pi 1, Jetson Nano). Settings in /etc/edgemind/worker.env.
+[Unit]
+Description=EdgeMind LLM worker
+After=network-online.target edgemind-llama.service
+Wants=network-online.target edgemind-llama.service
+
+[Service]
+User=edgemind
+WorkingDirectory=/opt/edgemind
+EnvironmentFile=/etc/edgemind/worker.env
+ExecStart=/opt/edgemind/.venv/bin/python -m worker --config config/workers/${WORKER_CONFIG}.yaml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

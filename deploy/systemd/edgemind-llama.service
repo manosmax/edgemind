@@ -1,0 +1,16 @@
+# llama-server (llama.cpp) with one GGUF model, used by the worker on the same device.
+# Settings in /etc/edgemind/llama.env: LLAMA_MODEL, LLAMA_SLOTS, LLAMA_SERVER,
+# LLAMA_THREADS, LLAMA_GPU_LAYERS.
+[Unit]
+Description=EdgeMind llama-server
+After=network-online.target
+
+[Service]
+User=edgemind
+EnvironmentFile=/etc/edgemind/llama.env
+ExecStart=/opt/edgemind/scripts/run_llama_server.sh ${LLAMA_MODEL} 8080 ${LLAMA_SLOTS}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
