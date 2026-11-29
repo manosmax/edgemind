@@ -110,10 +110,11 @@ def process_room(room_id: str, window: Window, window_min: float, end_ts: float)
         if v
     }
     took = time.perf_counter() - t0
-    log.info(kv("room_done", room=room_id, pid=os.getpid(), anomalies=len(anomalies),
+    log.debug(kv("room_done", room=room_id, pid=os.getpid(), anomalies=len(anomalies),
                 took=f"{took * 1000:.1f}ms"))  # fmt: skip
     return {
         "room": room_id,
+        "pid": os.getpid(),  # which worker process did this room (shows the parallelism)
         "stats": stats,
         "missing": missing,
         "expected": expected,

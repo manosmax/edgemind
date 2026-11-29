@@ -96,14 +96,18 @@ class Scheduler:
         with self._lock:
             decision = self.adm.submit(job, queue_limit)
             if decision.admitted:
-                log.info(
+                # One line per high job; medium/low jobs arrive in batches, so their
+                # "queued" lines are DEBUG (their release/result lines stay INFO).
+                level = logging.INFO if job.priority == Priority.HIGH else logging.DEBUG
+                log.log(
+                    level,
                     kv(
                         "queued",
                         job=job.job_id,
                         task=job.task.value,
                         cls=job.priority.value,
                         queue=short(self.adm.snapshot()["queued"]),
-                    )
+                    ),
                 )
             else:
                 self._reject(job, decision.reason)

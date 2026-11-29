@@ -74,7 +74,9 @@ def main() -> None:
         "mqtt_username": "dashboard",
         "mqtt_password": os.environ.get("DASHBOARD_MQTT_PASSWORD"),
     }
-    app = create_app(scheduler, float(rest.get("ask_timeout_s", 30)), dashboard, reports, token)
+    app = create_app(
+        scheduler, float(rest.get("ask_timeout_s", 30)), dashboard, reports, token, periodic
+    )
     # HTTPS when a certificate is configured. log_config=None keeps our log format.
     uvicorn.run(
         app,

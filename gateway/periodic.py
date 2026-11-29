@@ -86,7 +86,9 @@ class PeriodicJobs:
         windows = {r: store.room_window(r, self.window_min) for r in rooms}
         t0 = time.perf_counter()
         results = process_rooms(self.pool, windows, self.window_min, store.latest_ts)
+        pids = sorted({r["pid"] for r in results.values()})
         log.info(kv("preprocess", rooms=len(results), processes=self.pool_size,
+                    pids=",".join(map(str, pids)),
                     took=f"{(time.perf_counter() - t0) * 1000:.0f}ms",
                     anomalies=sum(r["anomaly_count"] for r in results.values())))  # fmt: skip
         self.latest = results
@@ -114,6 +116,8 @@ class PeriodicJobs:
             )
 
     def run_gap_fill(self) -> None:
+        if not self.latest:
+            self.preprocess()
         candidates = [(r, res["gap"]) for r, res in self.latest.items() if res.get("gap")]
         # rooms with the most gaps first
         candidates.sort(key=lambda c: c[1]["series"].count(None), reverse=True)
@@ -131,6 +135,8 @@ class PeriodicJobs:
             )  # fmt: skip
 
     def run_export(self) -> None:
+        if not self.latest:
+            self.preprocess()
         end = self.scheduler.telemetry.latest_ts
         period = f"{_fmt(end - self.window_min * 60)} to {_fmt(end)} UTC" if end else "n/a"
         for room_id, res in self.latest.items():

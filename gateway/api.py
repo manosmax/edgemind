@@ -7,6 +7,8 @@ GET  /metrics   latency per class (p50 / p95 / max) and rejected counts
 GET  /latest    newest result per task and room (summaries, exports, gap fills)
 POST /reports   ask the cloud for a building report {"date": "2004-03-01"}
 GET  /reports   pending report jobs and the latest reports
+POST /periodic/{task}?repeat=N  run a periodic task now: summary | gap_fill | export
+                (used by scripts/demo_burst.py to create a load burst)
 GET  /building  rooms and floors (for the dashboard)
 GET  /config    how the dashboard reaches the broker over WebSocket
 GET  /healthz   liveness check (no token needed)
@@ -25,7 +27,7 @@ import time
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
@@ -49,6 +51,7 @@ def create_app(
     dashboard: dict | None = None,
     reports=None,
     api_token: str | None = None,
+    periodic=None,
 ) -> FastAPI:
     """`dashboard` = {mqtt_url, mqtt_username, mqtt_password} handed to the browser.
     `api_token` = required bearer token (None only in unit tests)."""
@@ -137,6 +140,18 @@ def create_app(
             "pending": [j.model_dump() for j, _ in reports.pending.values()],
             "latest": [r.model_dump() for r in reports.latest.values()],
         }
+
+    @api.post("/periodic/{task}", status_code=202)
+    def run_periodic(task: Literal["summary", "gap_fill", "export"], repeat: int = 1):
+        if periodic is None:
+            raise HTTPException(404, "periodic jobs are not enabled")
+        if not 1 <= repeat <= 10:
+            raise HTTPException(422, "repeat must be 1..10")
+        before = scheduler.adm.snapshot()["queued"]
+        for _ in range(repeat):
+            getattr(periodic, f"run_{task}")()
+        return {"task": task, "repeat": repeat, "queued_before": before,
+                "queued_after": scheduler.adm.snapshot()["queued"]}  # fmt: skip
 
     @api.get("/building")
     def building():
