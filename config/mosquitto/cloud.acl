@@ -1,0 +1,17 @@
+# Access control of the cloud broker (username = client certificate CN).
+
+# ---- the bridge from the edge broker ----
+user edge-bridge
+topic write telemetry/#
+topic write alarms/#
+topic write cloud/jobs/#
+topic read cloud/results/#
+
+# ---- cloud service: archive + report jobs ----
+user cloud
+topic read telemetry/#
+topic read cloud/jobs/#
+topic write cloud/results/#
+
+user admin
+topic read #

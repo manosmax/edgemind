@@ -1,0 +1,56 @@
+# Access control of the edge broker. The username is the CN of the client
+# certificate (or "dashboard" on the WebSocket listener). Anything not granted
+# here is denied.
+
+# Pattern for every client: a worker may publish only its OWN heartbeat / Last Will.
+pattern write workers/%u/status
+
+# ---- sensor simulator (Raspberry Pi 1) ----
+user simulator
+topic write telemetry/#
+topic write alarms/#
+
+# ---- gateway (Raspberry Pi 2): the only client that may publish jobs ----
+user gateway
+topic read telemetry/#
+topic read alarms/#
+topic readwrite results/#
+topic read workers/+/status
+topic write jobs/#
+topic readwrite gateway/status
+topic write cloud/jobs/#
+topic read cloud/results/#
+
+# ---- LLM workers: read jobs, write results (and their own status, see pattern) ----
+user mock-1
+topic read jobs/#
+topic write results/#
+
+user mock-2
+topic read jobs/#
+topic write results/#
+
+user mock-3
+topic read jobs/#
+topic write results/#
+
+user pi1
+topic read jobs/#
+topic write results/#
+
+user jetson
+topic read jobs/#
+topic write results/#
+
+# ---- browser dashboard (password login on the WebSocket listener): read only ----
+user dashboard
+topic read telemetry/#
+topic read alarms/#
+topic read results/#
+topic read workers/+/status
+topic read gateway/status
+topic read cloud/results/#
+
+# ---- admin certificate, for debugging with mosquitto_sub only ----
+user admin
+topic read #
