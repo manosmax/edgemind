@@ -1,0 +1,12 @@
+# Sensor simulator settings (Raspberry Pi 1).
+dataset: data/readings.csv   # created by scripts/get_data.sh + python -m simulator.dataset
+speedup: 60                  # 60x: one dataset hour per real minute (readings every ~0.5 s per mote)
+start: "2004-03-01T04:00:00" # skip ahead to a busy part of the dataset (null = from the beginning)
+loop: true                   # restart from `start` when the file ends
+
+alarms:
+  cooldown_s: 1800           # same mote+sensor alarms at most once per 30 dataset minutes
+  rules:
+    - {sensor: temperature, direction: above, threshold: 30.0, clear_margin: 1.0}
+    - {sensor: humidity,    direction: above, threshold: 50.0, clear_margin: 2.0}
+    - {sensor: voltage,     direction: below, threshold: 2.4,  clear_margin: 0.05}
