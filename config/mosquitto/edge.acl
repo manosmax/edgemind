@@ -34,6 +34,10 @@ user mock-3
 topic read jobs/#
 topic write results/#
 
+user llm-1
+topic read jobs/#
+topic write results/#
+
 user pi1
 topic read jobs/#
 topic write results/#

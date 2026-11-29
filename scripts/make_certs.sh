@@ -23,7 +23,7 @@ CLOUD_SANS="DNS:cloud-broker,DNS:localhost,IP:127.0.0.1${CLOUD_SANS:+,$CLOUD_SAN
 GATEWAY_SANS="DNS:gateway,DNS:localhost,IP:127.0.0.1${GATEWAY_SANS:+,$GATEWAY_SANS}"
 
 # Clients: one certificate per device/service. Add your worker ids here.
-CLIENTS="${CLIENTS:-simulator gateway mock-1 mock-2 mock-3 pi1 jetson cloud edge-bridge admin}"
+CLIENTS="${CLIENTS:-simulator gateway mock-1 mock-2 mock-3 llm-1 pi1 jetson cloud edge-bridge admin}"
 
 [ "${FORCE:-0}" = 1 ] && rm -rf "$DIR"
 mkdir -p "$DIR"

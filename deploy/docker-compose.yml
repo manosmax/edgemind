@@ -118,6 +118,28 @@ services:
       - ../certs/mock-3.crt:/certs/client.crt:ro,z
       - ../certs/mock-3.key:/certs/client.key:ro,z
 
+  # ---- Optional: a worker with a REAL model (make up-llm; needs scripts/get_model.sh) ----
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    profiles: [llm]
+    command: >
+      --model /models/qwen2.5-0.5b-instruct-q4_k_m.gguf --host 0.0.0.0 --port 8080
+      --parallel 1 --ctx-size 1024 --threads 4 --temp 0
+    volumes:
+      - ../models:/models:ro,z
+    restart: unless-stopped
+
+  worker-llm:
+    <<: *app
+    profiles: [llm]
+    command: python -m worker --config config/workers/laptop-llm.yaml
+    depends_on: [broker, llama]
+    environment: *mqtt-env
+    volumes:
+      - ../certs/ca.crt:/certs/ca.crt:ro,z
+      - ../certs/llm-1.crt:/certs/client.crt:ro,z
+      - ../certs/llm-1.key:/certs/client.key:ro,z
+
   # ---- Cloud tier (on the laptop: a second broker + the cloud service) ----
   cloud-broker:
     image: docker.io/library/eclipse-mosquitto:2
@@ -134,7 +156,7 @@ services:
 
   cloud:
     <<: *app
-    command: python -m cloud --config config/workers/cloud.yaml
+    command: python -m cloud --config config/workers/cloud-mock.yaml
     depends_on: [cloud-broker]
     environment:
       <<: *mqtt-env

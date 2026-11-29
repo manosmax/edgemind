@@ -5,12 +5,13 @@ DC := $(COMPOSE) -f deploy/docker-compose.yml
 export HOST_UID ?= $(shell id -u)
 export HOST_GID ?= $(shell id -g)
 
-.PHONY: help data certs up down clean logs ps test lint format
+.PHONY: help data certs up up-llm down clean logs ps test lint format
 
 help:
 	@echo "make data    download and prepare the dataset (once)"
 	@echo "make certs   create the CA, certificates and secrets (once)"
 	@echo "make up      start the laptop setup (Docker Compose)"
+	@echo "make up-llm  same, plus one worker with a real model (llama.cpp container)"
 	@echo "make down    stop it (make clean: also delete the cloud archive volume)"
 	@echo "make logs    follow the logs of all services"
 	@echo "make test    run the unit tests"
@@ -27,11 +28,15 @@ certs:
 up:
 	$(DC) up -d --build --force-recreate
 
+up-llm:
+	./scripts/get_model.sh 0.5b
+	$(DC) --profile llm up -d --build --force-recreate
+
 down:
-	$(DC) down
+	$(DC) --profile llm down
 
 clean:
-	$(DC) down --volumes
+	$(DC) --profile llm down --volumes
 
 logs:
 	$(DC) logs -f
