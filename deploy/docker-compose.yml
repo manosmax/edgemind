@@ -3,6 +3,15 @@
 # Bind mounts use ":z" so they work on SELinux systems such as Fedora.
 name: edgemind
 
+# Settings shared by every Python service (one image, different commands).
+x-app: &app
+  image: localhost/edgemind-app:latest
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  restart: unless-stopped
+  depends_on: [broker]
+
 services:
   broker:
     image: docker.io/library/eclipse-mosquitto:2
@@ -12,3 +21,11 @@ services:
     volumes:
       - ../config/mosquitto/edge.conf:/mosquitto/config/mosquitto.conf:ro,z
     restart: unless-stopped
+
+  simulator:
+    <<: *app
+    command: python -m simulator
+    environment:
+      MQTT_HOST: broker
+    volumes:
+      - ../data:/app/data:ro,z   # data/readings.csv, created by `make data`
