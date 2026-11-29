@@ -1,0 +1,12 @@
+# Raspberry Pi 1: LLM worker on the CPU, next to the sensor simulator.
+worker_id: pi1                # = CN of its client certificate
+device: raspberry-pi-4-cpu
+slots: 1                      # one request at a time: 4 Cortex-A72 cores are busy with one
+heartbeat_s: 5
+
+llm:
+  backend: llama_server
+  llama_server:
+    url: http://127.0.0.1:8080
+    model: qwen2.5-0.5b-instruct-q4_k_m
+    timeout_s: 120

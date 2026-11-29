@@ -1,0 +1,17 @@
+# Throughput tests ONLY: the tiny Llama "stories" models (15M / 110M parameters),
+# trained on children's stories, so their answers are not meaningful. Use them to
+# measure scheduling and queueing with a real llama-server at high request rates.
+# Start llama-server with the GGUF file instead of Qwen, e.g.:
+#   ./scripts/run_llama_server.sh models/stories15M-q8_0.gguf
+# and run a worker with: python -m worker --config config/workers/tiny-stories.yaml
+worker_id: pi1                # reuse the certificate of the device it runs on
+device: throughput-test
+slots: 1
+heartbeat_s: 5
+
+llm:
+  backend: llama_server
+  llama_server:
+    url: http://127.0.0.1:8080
+    model: stories15M          # or stories110M
+    timeout_s: 30

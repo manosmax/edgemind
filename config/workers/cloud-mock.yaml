@@ -1,0 +1,13 @@
+# Cloud service on the laptop (Docker Compose): mock LLM instead of the larger model.
+worker_id: cloud-1
+device: laptop-cloud
+processes: 3
+db: runs/cloud.db             # overridden by CLOUD_DB
+
+llm:
+  backend: mock
+  mock:
+    distribution: lognormal
+    median_s: 2.0
+    sigma: 0.3
+    speed: 1.0

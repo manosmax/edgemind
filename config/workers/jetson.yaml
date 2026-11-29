@@ -1,0 +1,12 @@
+# Jetson Nano: LLM worker, llama.cpp with CUDA if it compiled, otherwise CPU.
+worker_id: jetson             # = CN of its client certificate
+device: jetson-nano
+slots: 1                      # set 2 (and LLAMA_SLOTS=2) if the CUDA build works well
+heartbeat_s: 5
+
+llm:
+  backend: llama_server
+  llama_server:
+    url: http://127.0.0.1:8080
+    model: qwen2.5-0.5b-instruct-q4_k_m
+    timeout_s: 120

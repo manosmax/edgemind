@@ -1,13 +1,12 @@
-# Cloud service (cloud VM): readings archive + building report job.
+# Cloud VM: readings archive + building report with a larger model.
 worker_id: cloud-1
 device: cloud-vm
-processes: 3          # report: one process per floor
-db: runs/cloud.db     # overridden by CLOUD_DB
+processes: 3                  # report: one process per floor
+db: /var/lib/edgemind/cloud.db
 
 llm:
-  backend: mock       # M9: llama_server with a larger model on the VM
-  mock:
-    distribution: lognormal
-    median_s: 2.0
-    sigma: 0.3
-    speed: 1.0
+  backend: llama_server
+  llama_server:
+    url: http://127.0.0.1:8080  # started with 3 slots: the floor summaries run in parallel
+    model: qwen2.5-1.5b-instruct-q4_k_m
+    timeout_s: 300
