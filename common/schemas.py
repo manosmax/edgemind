@@ -147,6 +147,20 @@ class Result(Message):
     finished_at: float = Field(default_factory=time.time)
     meta: dict[str, Any] = Field(default_factory=dict)
 
+    @classmethod
+    def for_job(cls, job: Job, status: ResultStatus, **fields) -> Result:
+        """Result for `job`, copying its id, task, class, creation time and meta."""
+        meta = {**job.meta, **fields.pop("meta", {})}
+        return cls(
+            job_id=job.job_id,
+            status=status,
+            task=job.task,
+            priority=job.priority,
+            created_at=job.created_at,
+            meta=meta,
+            **fields,
+        )
+
 
 class WorkerStatus(Message):
     """Heartbeat. Topic: workers/{worker_id}/status (QoS 1, retained, Last Will = offline)."""

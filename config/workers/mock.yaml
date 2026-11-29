@@ -1,0 +1,20 @@
+# Mock worker for the laptop setup: no model, canned answers after a random delay.
+# In Docker Compose three workers use this file; WORKER_ID and MOCK_SPEED differ per worker.
+worker_id: mock-1
+device: laptop
+slots: 1            # jobs run at the same time on this worker
+heartbeat_s: 5
+
+llm:
+  backend: mock
+  mock:
+    distribution: lognormal
+    median_s: 2.0   # median delay of a "room summary"; other tasks are scaled
+    sigma: 0.35
+    speed: 1.0      # 2.0 = twice as slow (e.g. a Raspberry Pi CPU)
+    task_scale:
+      alarm_explanation: 0.6
+      operator_question: 0.8
+      room_summary: 1.0
+      gap_fill: 1.2
+      json_export: 1.0
