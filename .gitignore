@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Downloaded dataset (only tests/data/ sample is versioned)
+/data/
+
+# Secrets: certificates, keys, passwords, tokens (created by scripts)
+/certs/
+.env
+*.env
+*.pem
+*.key
+*.crt
+*.csr
+*.srl
+passwd
+
+# Models and runtime output
+/models/
+*.gguf
+*.db
+*.sqlite
+/runs/
+/logs/
