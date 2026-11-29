@@ -1,0 +1,13 @@
+# Cloud service (cloud VM): readings archive + building report job.
+worker_id: cloud-1
+device: cloud-vm
+processes: 3          # report: one process per floor
+db: runs/cloud.db     # overridden by CLOUD_DB
+
+llm:
+  backend: mock       # M9: llama_server with a larger model on the VM
+  mock:
+    distribution: lognormal
+    median_s: 2.0
+    sigma: 0.3
+    speed: 1.0

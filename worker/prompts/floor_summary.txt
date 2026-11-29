@@ -1,0 +1,5 @@
+Floor {floor} ({floor_name}) on {date}. Statistics per room (mean / min / max):
+{rooms}
+Anomalies found by preprocessing: {anomalies}
+
+In at most 3 sentences, summarise the conditions on this floor for the building manager.

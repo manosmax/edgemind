@@ -1,0 +1,6 @@
+Daily report for {building} on {date}.
+Building averages: {stats}
+Floor summaries:
+{floor_summaries}
+
+Write a short report (at most 5 sentences) for the building manager: overall conditions, the floors or rooms that need attention, and one recommendation.

@@ -167,11 +167,18 @@ def _export(c: _Ctx) -> str:
 
 
 def _floor(c: _Ctx) -> str:
-    return f"Floor {c['floor']}: {c['stats']}. Rooms with anomalies: {c['anomalies']}."
+    return (
+        f"Floor {c['floor']} ({c['floor_name']}) on {c['date']}: {c['stats']}. "
+        f"Rooms needing attention: {c['attention']}."
+    )
 
 
 def _report(c: _Ctx) -> str:
-    return f"Building report for {c['date']}. " + " ".join(str(c["floor_summaries"]).splitlines())
+    if c["attention"] in ("none", "n/a", ""):
+        advice = "No room needs attention; keep the current HVAC schedule."
+    else:
+        advice = f"Check rooms {c['attention']} first, starting with motes that report faults."
+    return f"Daily report for {c['date']}: building averages {c['stats']}. {advice}"
 
 
 def _generic(c: _Ctx) -> str:
