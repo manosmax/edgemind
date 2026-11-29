@@ -8,7 +8,8 @@ The rules
 ---------
 1. One FIFO queue per class (high, medium, low).
 2. Admission: a new job is rejected if its class queue already holds
-   `max_queued` jobs. Otherwise it is queued.
+   `max_queued` jobs (operator questions: a smaller limit, so they cannot crowd
+   out alarms in the shared high class). Otherwise it is queued.
 3. Release: jobs leave the queues in strict priority order (all releasable high
    jobs first, then medium, then low), and only while
        in-flight jobs < capacity (= sum of slots of the online workers).
@@ -127,11 +128,17 @@ class AdmissionController:
 
     # ----- events -----
 
-    def submit(self, job: Job) -> Decision:
-        """A new job arrives. Queue it, or reject it if its class queue is full."""
+    def submit(self, job: Job, queue_limit: int | None = None) -> Decision:
+        """A new job arrives. Queue it, or reject it if its class queue is full.
+
+        `queue_limit` lets a caller use only part of the class queue. Operator
+        questions use it, so a burst of questions can never fill the high queue
+        and push out alarms (which share the high class).
+        """
         lim = self.limits[job.priority]
         queue = self.queues[job.priority]
-        if len(queue) >= lim.max_queued:
+        limit = lim.max_queued if queue_limit is None else min(queue_limit, lim.max_queued)
+        if len(queue) >= limit:
             self.rejected[job.priority.value] += 1
             return Decision(False, "queue_full", self.retry_after(job.priority))
         queue.append(Queued(job, self.clock()))

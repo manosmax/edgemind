@@ -127,6 +127,14 @@ def test_queue_limit_rejects_with_retry_after():
     assert adm.submit(job(L)).admitted  # other classes are not affected
 
 
+def test_questions_use_only_part_of_the_high_queue():
+    adm, _ = make(limits={p: ClassLimits(max_queued=4) for p in (H, M, L)}, workers={})
+    assert adm.submit(job(H), queue_limit=2).admitted
+    assert adm.submit(job(H), queue_limit=2).admitted
+    assert not adm.submit(job(H), queue_limit=2).admitted  # questions: limit 2
+    assert adm.submit(job(H)).admitted  # an alarm still gets in
+
+
 # ----- max wait -----
 
 

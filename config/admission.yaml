@@ -18,4 +18,6 @@ classes:
   low:    {max_queued: 40, max_inflight: 1,    keep_free: 1, max_wait_s: 60}
 
 rest:
-  ask_timeout_s: 30    # POST /ask waits at most this long for the answer
+  ask_timeout_s: 30         # POST /ask waits at most this long for the answer
+  max_queued_questions: 10  # questions may fill only half of the high queue, so a
+                            # burst of questions never pushes out alarms
