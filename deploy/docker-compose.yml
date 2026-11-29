@@ -15,6 +15,7 @@ x-app: &app
 services:
   broker:
     image: docker.io/library/eclipse-mosquitto:2
+    depends_on: [cloud-broker]   # the bridge connects out to the cloud broker
     ports:
       - "1883:1883"   # MQTT
       - "9001:9001"   # MQTT over WebSocket (dashboard)
@@ -55,3 +56,25 @@ services:
     <<: *app
     command: python -m worker --config config/workers/mock.yaml
     environment: {MQTT_HOST: broker, WORKER_ID: mock-3, MOCK_SPEED: "2.5", WORKER_DEVICE: laptop-pi-like}
+
+  # ---- Cloud tier (on the laptop: a second broker + the cloud service) ----
+  cloud-broker:
+    image: docker.io/library/eclipse-mosquitto:2
+    volumes:
+      - ../config/mosquitto/cloud.conf:/mosquitto/config/mosquitto.conf:ro,z
+      - cloud-broker-data:/mosquitto/data
+    restart: unless-stopped
+
+  cloud:
+    <<: *app
+    command: python -m cloud --config config/workers/cloud.yaml
+    depends_on: [cloud-broker]
+    environment:
+      MQTT_HOST: cloud-broker
+      CLOUD_DB: /var/lib/edgemind/cloud.db
+    volumes:
+      - cloud-data:/var/lib/edgemind
+
+volumes:
+  cloud-broker-data:
+  cloud-data:
