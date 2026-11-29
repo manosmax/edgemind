@@ -69,6 +69,18 @@ def test_fifo_within_a_class():
     assert names(adm.release()) == ["h1", "h2", "h3"]
 
 
+def test_alarms_go_ahead_of_questions_in_the_high_queue():
+    adm, _ = make(workers={})
+    for n, task in [("q1", Task.OPERATOR_QUESTION), ("q2", Task.OPERATOR_QUESTION),
+                    ("a1", Task.ALARM_EXPLANATION), ("q3", Task.OPERATOR_QUESTION),
+                    ("a2", Task.ALARM_EXPLANATION)]:  # fmt: skip
+        j = job(H, n)
+        j.task = task
+        adm.submit(j)
+    adm.worker_seen("w1", 5)
+    assert names(adm.release()) == ["a1", "a2", "q1", "q2", "q3"]
+
+
 def test_high_job_never_waits_behind_low_jobs():
     # Two slots. A burst of low jobs may take at most one (keep_free=1).
     adm, _ = make(workers={"w1": 1, "w2": 1})

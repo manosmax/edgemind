@@ -6,7 +6,8 @@ events and publishes whatever it decides.
 
 The rules
 ---------
-1. One FIFO queue per class (high, medium, low).
+1. One FIFO queue per class (high, medium, low). Inside the high class,
+   alarm explanations go ahead of operator questions (still FIFO among alarms).
 2. Admission: a new job is rejected if its class queue already holds
    `max_queued` jobs (operator questions: a smaller limit, so they cannot crowd
    out alarms in the shared high class). Otherwise it is queued.
@@ -34,7 +35,10 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from common.schemas import PRIORITY_ORDER, Job, Priority
+from common.schemas import PRIORITY_ORDER, Job, Priority, Task
+
+# Order inside a class queue: lower rank first (alarms before questions).
+TASK_RANK = {Task.ALARM_EXPLANATION: 0}
 
 
 @dataclass(frozen=True)
@@ -141,8 +145,21 @@ class AdmissionController:
         if len(queue) >= limit:
             self.rejected[job.priority.value] += 1
             return Decision(False, "queue_full", self.retry_after(job.priority))
-        queue.append(Queued(job, self.clock()))
+        self._insert(queue, Queued(job, self.clock()))
         return Decision(True)
+
+    @staticmethod
+    def _insert(queue: deque[Queued], item: Queued) -> None:
+        """FIFO, except that alarms go ahead of other jobs of their class.
+
+        Alarms and operator questions are both high priority; an alarm should
+        not wait behind a burst of questions. Among alarms the order stays FIFO.
+        """
+        rank = TASK_RANK.get(item.job.task, 1)
+        position = len(queue)
+        while position > 0 and TASK_RANK.get(queue[position - 1].job.task, 1) > rank:
+            position -= 1
+        queue.insert(position, item)
 
     def release(self) -> list[Job]:
         """Take every job that may start now, in strict priority order."""
