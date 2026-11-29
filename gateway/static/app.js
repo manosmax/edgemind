@@ -57,7 +57,9 @@ async function api(path, options = {}) {
 // ---------- MQTT ----------
 
 function connectMqtt(cfg) {
-  const url = cfg.mqtt_url || `ws://${location.hostname}:9001`;
+  // Same host as the page; TLS (wss) when the page itself came over HTTPS.
+  const scheme = location.protocol === "https:" ? "wss" : "ws";
+  const url = cfg.mqtt_url || `${scheme}://${location.hostname}:9001`;
   const client = mqtt.connect(url, {
     clientId: "dashboard-" + Math.random().toString(16).slice(2, 8),
     username: cfg.mqtt_username || undefined,

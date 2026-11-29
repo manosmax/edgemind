@@ -30,6 +30,9 @@ def main() -> None:
     p.add_argument("--port", type=int, default=8000)
     args = p.parse_args()
 
+    token = os.environ.get("EDGEMIND_API_TOKEN")
+    if not token:
+        raise SystemExit("EDGEMIND_API_TOKEN is not set (run scripts/make_certs.sh)")
     cfg = load_yaml(args.admission)
     node = MqttNode("gateway", MqttSettings.from_env(), logger=log)
     rest = cfg.get("rest", {})
@@ -64,11 +67,23 @@ def main() -> None:
     periodic = PeriodicJobs(scheduler, pool, periodic_cfg, processes, reports)
     periodic.start()
 
-    # Where the browser finds the broker's WebSocket listener (default: same host, port 9001).
-    dashboard = {"mqtt_url": os.environ.get("DASHBOARD_MQTT_URL")}
-    app = create_app(scheduler, float(rest.get("ask_timeout_s", 30)), dashboard, reports)
-    # log_config=None keeps our log format instead of uvicorn's.
-    uvicorn.run(app, host=args.host, port=args.port, log_config=None)
+    # Where and how the browser reaches the broker's WebSocket listener
+    # (default URL: wss://<same host as the page>:9001).
+    dashboard = {
+        "mqtt_url": os.environ.get("DASHBOARD_MQTT_URL"),
+        "mqtt_username": "dashboard",
+        "mqtt_password": os.environ.get("DASHBOARD_MQTT_PASSWORD"),
+    }
+    app = create_app(scheduler, float(rest.get("ask_timeout_s", 30)), dashboard, reports, token)
+    # HTTPS when a certificate is configured. log_config=None keeps our log format.
+    uvicorn.run(
+        app,
+        host=args.host,
+        port=args.port,
+        log_config=None,
+        ssl_certfile=os.environ.get("GATEWAY_TLS_CERT"),
+        ssl_keyfile=os.environ.get("GATEWAY_TLS_KEY"),
+    )
     periodic.stop()
     scheduler.stop()
     pool.shutdown(cancel_futures=True)

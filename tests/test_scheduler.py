@@ -130,3 +130,15 @@ def test_dashboard_and_building_are_served():
     rooms = client.get("/building").json()["rooms"]
     assert len(rooms) == 9 and rooms[0]["name"]
     assert client.get("/vendor/mqtt.min.js").status_code == 200
+
+
+def test_api_requires_the_bearer_token():
+    sched, _ = make()
+    client = TestClient(create_app(sched, api_token="s3cret"))
+    assert client.get("/status").status_code == 401
+    assert client.get("/status", headers={"Authorization": "Bearer wrong"}).status_code == 401
+    ok = client.get("/status", headers={"Authorization": "Bearer s3cret"})
+    assert ok.status_code == 200 and "capacity" in ok.json()
+    assert client.post("/ask", json={"question": "hi"}).status_code == 401
+    assert client.get("/healthz").status_code == 200  # no token needed
+    assert client.get("/").status_code == 200  # the page itself loads without a token

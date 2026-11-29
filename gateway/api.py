@@ -10,25 +10,33 @@ GET  /reports   pending report jobs and the latest reports
 GET  /building  rooms and floors (for the dashboard)
 GET  /config    how the dashboard reaches the broker over WebSocket
 GET  /healthz   liveness check (no token needed)
-GET  /          the dashboard (static files in gateway/static/)
+GET  /          the dashboard (static files in gateway/static/, no token needed;
+                the page asks for the token and sends it with every API call)
+
+Every API route except /healthz requires the header
+    Authorization: Bearer <EDGEMIND_API_TOKEN>
 """
 
 from __future__ import annotations
 
 import asyncio
+import hmac
 import time
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from common.schemas import AskRequest, AskResponse, ResultStatus
 
 STATIC_DIR = Path(__file__).parent / "static"
+BEARER = HTTPBearer(auto_error=False)  # reads "Authorization: Bearer <token>"
 
 
 class ReportRequest(BaseModel):
@@ -36,17 +44,32 @@ class ReportRequest(BaseModel):
 
 
 def create_app(
-    scheduler, ask_timeout_s: float = 30.0, dashboard: dict | None = None, reports=None
+    scheduler,
+    ask_timeout_s: float = 30.0,
+    dashboard: dict | None = None,
+    reports=None,
+    api_token: str | None = None,
 ) -> FastAPI:
-    """`dashboard` = {mqtt_url, mqtt_username, mqtt_password} handed to the browser."""
+    """`dashboard` = {mqtt_url, mqtt_username, mqtt_password} handed to the browser.
+    `api_token` = required bearer token (None only in unit tests)."""
     dashboard = dashboard or {}
     app = FastAPI(title="EdgeMind gateway", version="0.1.0")
+
+    def check_token(cred: Annotated[HTTPAuthorizationCredentials | None, Depends(BEARER)]):
+        if api_token is None:
+            return
+        # compare_digest takes the same time for any wrong token (no timing leak)
+        if cred is None or not hmac.compare_digest(cred.credentials.encode(), api_token.encode()):
+            raise HTTPException(401, "missing or wrong API token",
+                                headers={"WWW-Authenticate": "Bearer"})  # fmt: skip
+
+    api = APIRouter(dependencies=[Depends(check_token)])  # all routes below need the token
 
     @app.get("/healthz")
     def healthz():
         return {"ok": True}
 
-    @app.post("/ask", response_model=AskResponse)
+    @api.post("/ask", response_model=AskResponse)
     async def ask(req: AskRequest):
         t0 = time.time()
         decision, job, future = scheduler.ask(req.question, req.room)
@@ -71,11 +94,11 @@ def create_app(
             latency_s=round(time.time() - t0, 3),
         )
 
-    @app.get("/status")
+    @api.get("/status")
     def status():
         return scheduler.status().model_dump()
 
-    @app.get("/metrics")
+    @api.get("/metrics")
     def metrics():
         snap = scheduler.adm.snapshot()
         return {
@@ -84,14 +107,14 @@ def create_app(
             "requeued": snap["requeued"],
         }
 
-    @app.get("/latest")
+    @api.get("/latest")
     def latest(task: str | None = None):
         results = list(scheduler.latest.values())
         if task:
             results = [r for r in results if r.task.value == task]
         return [r.model_dump() for r in sorted(results, key=lambda r: -r.finished_at)]
 
-    @app.post("/reports", status_code=202)
+    @api.post("/reports", status_code=202)
     def request_report(req: ReportRequest):
         if reports is None:
             raise HTTPException(404, "no cloud tier configured")
@@ -106,7 +129,7 @@ def create_app(
             )
         return {"job_id": job.job_id, "date": date}
 
-    @app.get("/reports")
+    @api.get("/reports")
     def list_reports():
         if reports is None:
             return {"pending": [], "latest": []}
@@ -115,15 +138,16 @@ def create_app(
             "latest": [r.model_dump() for r in reports.latest.values()],
         }
 
-    @app.get("/building")
+    @api.get("/building")
     def building():
         b = scheduler.building
         return {"name": b.name, "floors": b.floors, "rooms": [asdict(r) for r in b.rooms.values()]}
 
-    @app.get("/config")
+    @api.get("/config")
     def config():
         return {k: dashboard.get(k) for k in ("mqtt_url", "mqtt_username", "mqtt_password")}
 
+    app.include_router(api)
     # Mounted last so the API routes above take precedence.
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="dashboard")
     return app
